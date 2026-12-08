@@ -1,0 +1,30 @@
+name: ci
+on:
+  push:
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest -q
+      - name: Crash-consistency smoke check
+        run: python -m lsm.cli crashcheck --seeds 2 --ops 300 --torn
+      - name: Benchmarks at reduced scale
+        run: python -m bench.run_all --scale 0.05 && test -f reports/results.json
+  docker:
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t objstore-lsm .
+      - name: Smoke test the container
+        run: |
+          docker run -d -p 8000:8000 --name lsm objstore-lsm
+          for i in $(seq 1 30); do curl -sf localhost:8000/stats && break; sleep 1; done
+          curl -sf -X PUT --data-binary hello "localhost:8000/kv/greeting?sync=true"
+          test "$(curl -sf localhost:8000/kv/greeting)" = "hello"
