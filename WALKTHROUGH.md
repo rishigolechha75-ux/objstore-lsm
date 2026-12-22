@@ -1,8 +1,6 @@
-# Walkthrough: objstore-lsm
+# How it works
 
-This document is for learning the project well enough to explain every line in
-an interview. Read it top to bottom once, then use the file tour to read the
-code side by side.
+Longer design notes. The file tour is meant to be read next to the code.
 
 ## 1. The problem and why it matters
 
@@ -123,9 +121,8 @@ matter:
    write the zombie ever acknowledged was replayed.
 3. SST names include the writer epoch (`sst/<epoch>-<id>`). Without it, a
    zombie and the new writer could both pick table id 7 and the zombie could
-   overwrite a live table before its manifest install failed. This bug is the
-   kind of thing interviewers love; the test
-   `test_zombie_memtable_flush_is_fenced` covers it.
+   overwrite a live table before its manifest install failed. The test
+   `test_zombie_memtable_flush_is_fenced` covers this.
 
 **Explicit group commit instead of a timer.** Real systems (SlateDB's
 `flush_interval`, Postgres `commit_delay`) flush on a timer *or* a size
@@ -191,7 +188,7 @@ L1) so that a 1M-key run produces several levels; production systems use
 64 MB+ memtables and the absolute counts would differ, but the ratios between
 strategies hold.
 
-## 6. Likely interview questions
+## 6. Questions that come up
 
 1. **Why is an LSM tree a better fit for object storage than a B-tree?**
    A B-tree updates pages in place; on S3 each page update is a whole-object
